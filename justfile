@@ -44,7 +44,9 @@ test:
 	  STARTED) trap '"$DB_INSTANCE_SH" stop >/dev/null 2>&1 || true' EXIT ;;
 	esac
 	[[ -x "{{FLOCKER}}" ]] || { echo "error: flocker not found at {{FLOCKER}} (required for DB serialization; ships with the toolchain)" >&2; exit 1; }
-	exec "{{FLOCKER}}" --key "$DB_LOCK" -j 1 --heartbeat {{HEARTBEAT_SECS}} -- just _test-locked
+	# NOT `exec`: it would replace this shell, so the EXIT trap above (restore DB entry state) would never run
+	# and a DB this recipe created would be left running. `set -e` propagates flocker's exit code after the trap.
+	"{{FLOCKER}}" --key "$DB_LOCK" -j 1 --heartbeat {{HEARTBEAT_SECS}} -- just _test-locked
 
 # PRIVATE: everything that runs under the one shared DB lock held by `test`:
 # the combined drift plan, then the microflows-viz backend suite (Python; needs
@@ -142,7 +144,7 @@ test-resilience:
 	  STARTED) trap '"$DB_INSTANCE_SH" stop >/dev/null 2>&1 || true' EXIT ;;
 	esac
 	[[ -x "{{FLOCKER}}" ]] || { echo "error: flocker not found at {{FLOCKER}} (required for DB serialization; ships with the toolchain)" >&2; exit 1; }
-	# NOT `exec` here (unlike `test`'s own _test-combined call) -- exec REPLACES this shell's process
+	# NOT `exec` here (same as `test`) -- exec REPLACES this shell's process
 	# image, so the EXIT trap registered above (restoring DB entry state) would never fire if this
 	# recipe is the one that created/started the DB. Running flocker as a normal foreground command
 	# keeps this shell alive to run its own trap on exit; `set -e` already propagates flocker's exit
