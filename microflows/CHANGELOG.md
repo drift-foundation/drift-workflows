@@ -4,6 +4,27 @@
 > participant HTTP surface stays `/microflows/v1/…` — the v1 *contract* tightened, it was not forked to
 > v2. Full prose: `work/uflowsd/RELEASE_ANNOUNCEMENT_DRAFT.md`.
 
+## singular 0.10.1 · microflows 0.9.1 · uflowsd 0.8.2 — host-independent test database (drift 0.36.3 / ABI 22)
+
+No artifact source or contract change. These are certification-identity bumps: the
+release re-certifies all three artifacts against a test fixture whose configuration
+changed, so the certified versions say which fixture they were measured on.
+
+The gates' private MariaDB (`tools/db_instance.sh`) no longer puts the host disk in
+the measured path. Its datadir is a size-capped tmpfs, and the server starts with
+`--innodb-flush-log-at-trx-commit=2 --sync-binlog=0 --innodb-doublewrite=0`. With
+per-commit disk flushes in the path, the perf gate measured the cert host's fsync
+latency, not the framework: `lease_cycle` read ~12,000 µs against a 633 µs baseline
+once the host's Docker data root moved to an XFS loop image. All settings sit on this
+repo's own container; no host, Docker or other-team instance is changed.
+
+The script now labels the container with the project and a digest of its full
+configuration. `up` refuses to reuse a same-named container that does not carry the
+declared digest (for example a hand-started diagnostic instance), and `down`/`stop`
+refuse to touch one that is not labeled as this project's. The perf baselines were
+re-recorded on the new fixture. Perf still times framework, binding and database end
+to end.
+
 ## uflowsd 0.8.1 — adopt web-rest 0.7 (drift 0.35.0 / ABI 22, unchanged)
 
 uflowsd's `web-rest` range moves 0.6 → 0.7, tracking drift-web's `web-rest 0.7.0`.
